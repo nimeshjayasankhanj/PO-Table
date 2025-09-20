@@ -39,9 +39,10 @@ export default function DataTable() {
   const [dataGridColumns, setDataGridColumns] = React.useState<GridColDef<Row>[]>([]);
   const [loading, setLoading] = React.useState(false);
 
+  const neededCols = ["Production Order", "Size", "Work Center", "Shift", "Color", "Style"];
+
   // Define columns once
   React.useEffect(() => {
-    const neededCols = ["Production Order", "Size", "Work Center", "Shift", "Color", "Style"];
     const gridCols: GridColDef<Row>[] = neededCols.map((col) => ({
       field: col,
       headerName: col,
@@ -71,8 +72,6 @@ export default function DataTable() {
         c.label ? String(c.label).trim() : ""
       );
 
-      const neededCols = ["Production Order", "Size", "Work Center", "Shift", "Color", "Style"];
-
       const rows: Row[] = json.table.rows.map((r) => {
         const obj: Row = {};
         neededCols.forEach((col) => {
@@ -89,8 +88,17 @@ export default function DataTable() {
         String(row["Production Order"]).toLowerCase().includes(searchText.toLowerCase())
       );
 
+      // Deduplicate rows
+      const seen = new Set<string>();
+      const uniqueRows = filtered.filter((row) => {
+        const key = neededCols.map(col => row[col]).join('|');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
       setAllRows(rows);
-      setFilteredRows(filtered);
+      setFilteredRows(uniqueRows);
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -112,9 +120,7 @@ export default function DataTable() {
             value={searchText}
             onChange={handleSearchChange}
             size="small"
-            sx={{
-              width: '30%',
-            }}
+            sx={{ width: '30%' }}
           />
           <Button
             variant="contained"
@@ -125,7 +131,6 @@ export default function DataTable() {
             Search
           </Button>
         </div>
-
 
         <div style={{ height: 600, width: '100%', position: 'relative' }}>
           <DataGrid
